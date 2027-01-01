@@ -1,0 +1,81 @@
+{
+  "id": "/",
+  "name": "WanieyDietss — Panduan Diet & Senaman",
+  "short_name": "WanieyDietss",
+  "description": "Aplikasi diet dan kecergasan pintar untuk mencatat kalori harian, imbasan kamera makanan, jadual senaman, cadangan gizi seimbang, graf berat mingguan, dan penyegerakan Google Fit.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "dir": "ltr",
+  "lang": "ms",
+  "theme_color": "#0D7A5F",
+  "background_color": "#097053",
+  "prefer_related_applications": false,
+  "categories": ["health", "fitness", "lifestyle"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/screen-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Ringkasan kalori dan makanan seimbang WanieyDietss"
+    },
+    {
+      "src": "/screenshots/screen-mobile.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Jadual senaman dan penjejakan kecergasan WanieyDietss"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Imbas Makanan",
+      "short_name": "Imbas",
+      "description": "Buka kamera untuk menilai kalori makanan",
+      "url": "/?tab=meals&camera=1",
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Jadual Senaman",
+      "short_name": "Senaman",
+      "description": "Lihat dan tambah jadual senaman mingguan",
+      "url": "/?tab=workouts",
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

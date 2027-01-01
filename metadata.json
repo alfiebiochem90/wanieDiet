@@ -1,0 +1,6 @@
+{
+  "name": "NutriLangkah",
+  "description": "Aplikasi diet dan kecergasan pintar untuk mencatat kalori harian, imbasan kamera makanan, jadual senaman, cadangan gizi seimbang, graf berat badan mingguan, dan penyegerakan Google Fit.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,8 @@
+{
+  "appId": "com.wanieydietss.app",
+  "appName": "WanieyDietss",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

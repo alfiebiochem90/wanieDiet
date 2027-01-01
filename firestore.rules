@@ -1,0 +1,287 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Reusable Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimeStr(t) {
+      return t is string && t.size() == 5 && t.matches('^[0-2][0-9]:[0-5][0-9]$');
+    }
+
+    function hasParentProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'gender', 'age', 'weightKg', 'heightCm',
+        'targetWeightKg', 'activityLevel', 'goal', 'dailyCalorieTarget',
+        'reminderEnabled', 'reminderBreakfast', 'reminderLunch',
+        'reminderDinner', 'reminderWorkout', 'reminderWater', 'darkMode',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'gender', 'age', 'weightKg', 'heightCm',
+        'targetWeightKg', 'activityLevel', 'goal', 'dailyCalorieTarget',
+        'reminderEnabled', 'reminderBreakfast', 'reminderLunch',
+        'reminderDinner', 'reminderWorkout', 'reminderWater', 'darkMode',
+        'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+      && data.gender in ['male', 'female']
+      && data.age is int && data.age >= 10 && data.age <= 120
+      && data.weightKg is number && data.weightKg >= 20 && data.weightKg <= 400
+      && data.heightCm is number && data.heightCm >= 80 && data.heightCm <= 260
+      && data.targetWeightKg is number && data.targetWeightKg >= 20 && data.targetWeightKg <= 400
+      && data.activityLevel in ['sedentary', 'light', 'moderate', 'active', 'very_active']
+      && data.goal in ['lose', 'maintain', 'gain']
+      && data.dailyCalorieTarget is int && data.dailyCalorieTarget >= 800 && data.dailyCalorieTarget <= 8000
+      && data.reminderEnabled is bool
+      && isValidTimeStr(data.reminderBreakfast)
+      && isValidTimeStr(data.reminderLunch)
+      && isValidTimeStr(data.reminderDinner)
+      && isValidTimeStr(data.reminderWorkout)
+      && data.reminderWater is bool
+      && data.darkMode is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MealEntry
+    function isValidMealEntry(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'date', 'mealType', 'name', 'calories',
+        'protein', 'carbs', 'fat', 'fiber', 'portion',
+        'source', 'notes', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'date', 'mealType', 'name', 'calories',
+        'protein', 'carbs', 'fat', 'fiber', 'portion',
+        'source', 'notes', 'createdAt'
+      ])
+      && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+      && isValidDateStr(data.date)
+      && data.mealType in ['breakfast', 'lunch', 'dinner', 'snack']
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.calories is int && data.calories >= 0 && data.calories <= 10000
+      && data.protein is number && data.protein >= 0 && data.protein <= 500
+      && data.carbs is number && data.carbs >= 0 && data.carbs <= 1000
+      && data.fat is number && data.fat >= 0 && data.fat <= 500
+      && data.fiber is number && data.fiber >= 0 && data.fiber <= 200
+      && data.portion is string && data.portion.size() <= 100
+      && data.source in ['manual', 'camera', 'ai_suggestion']
+      && data.notes is string && data.notes.size() <= 300
+      && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: WorkoutEntry
+    function isValidWorkoutEntry(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'date', 'title', 'category', 'durationMin',
+        'caloriesBurned', 'intensity', 'scheduledTime', 'status',
+        'notes', 'syncedToFit', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'date', 'title', 'category', 'durationMin',
+        'caloriesBurned', 'intensity', 'scheduledTime', 'status',
+        'notes', 'syncedToFit', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+      && isValidDateStr(data.date)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+      && data.category in ['cardio', 'strength', 'flexibility', 'sports', 'walking']
+      && data.durationMin is int && data.durationMin >= 1 && data.durationMin <= 600
+      && data.caloriesBurned is int && data.caloriesBurned >= 0 && data.caloriesBurned <= 6000
+      && data.intensity in ['low', 'medium', 'high']
+      && isValidTimeStr(data.scheduledTime)
+      && data.status in ['planned', 'completed']
+      && data.notes is string && data.notes.size() <= 300
+      && data.syncedToFit is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: WeightEntry
+    function isValidWeightEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'date', 'weightKg', 'notes', 'createdAt'])
+      && data.keys().hasOnly(['ownerId', 'date', 'weightKg', 'notes', 'createdAt'])
+      && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+      && isValidDateStr(data.date)
+      && data.weightKg is number && data.weightKg >= 20 && data.weightKg <= 400
+      && data.notes is string && data.notes.size() <= 200
+      && data.createdAt is timestamp;
+    }
+
+    // User Profile Collection (Owner-Only PII Isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update biometric profile and calorie targets
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'gender', 'age', 'weightKg', 'heightCm',
+            'targetWeightKg', 'activityLevel', 'goal', 'dailyCalorieTarget', 'updatedAt'
+          ])
+          ||
+          // Action: Update reminders and appearance preferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'reminderEnabled', 'reminderBreakfast', 'reminderLunch',
+            'reminderDinner', 'reminderWorkout', 'reminderWater', 'darkMode', 'updatedAt'
+          ])
+          ||
+          // Action: Full settings save
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'gender', 'age', 'weightKg', 'heightCm',
+            'targetWeightKg', 'activityLevel', 'goal', 'dailyCalorieTarget',
+            'reminderEnabled', 'reminderBreakfast', 'reminderLunch',
+            'reminderDinner', 'reminderWorkout', 'reminderWater', 'darkMode', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Subcollection: Daily Meal Logs
+      match /meals/{mealId} {
+        allow get: if isValidId(userId) && isValidId(mealId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(mealId)
+          && isValidMealEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasParentProfile(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(mealId)
+          && isValidMealEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'mealType', 'name', 'calories', 'protein', 'carbs', 'fat', 'fiber', 'portion', 'notes'
+          ])
+          && hasParentProfile(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(mealId);
+      }
+
+      // Subcollection: Exercise Schedule & Logs
+      match /workouts/{workoutId} {
+        allow get: if isValidId(userId) && isValidId(workoutId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(workoutId)
+          && isValidWorkoutEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentProfile(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(workoutId)
+          && isValidWorkoutEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit planned workout or mark completed
+            (
+              existing().status == 'planned'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'date', 'title', 'category', 'durationMin', 'caloriesBurned',
+                'intensity', 'scheduledTime', 'status', 'notes', 'syncedToFit', 'updatedAt'
+              ])
+            )
+            ||
+            // Action: Terminal-state-safe mark synced to Google Fit
+            (
+              existing().status == 'completed'
+              && incoming().status == 'completed'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['syncedToFit', 'updatedAt'])
+            )
+          )
+          && hasParentProfile(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(workoutId);
+      }
+
+      // Subcollection: Weekly Weight Entries
+      match /weights/{weightId} {
+        allow get: if isValidId(userId) && isValidId(weightId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(weightId)
+          && isValidWeightEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasParentProfile(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(weightId)
+          && isValidWeightEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'weightKg', 'notes'])
+          && hasParentProfile(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(weightId);
+      }
+    }
+  }
+}
